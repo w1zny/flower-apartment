@@ -1,6 +1,6 @@
 // Čo sa stane, keď hráčka použije nástroj na cieľ (kvetináč, zvieratko, nábytok, podlahu).
 Comfy.Actions = (() => {
-  const { Plants, Animals, Garden, Player, FX, Sound, iso } = Comfy;
+  const { Plants, Animals, Garden, Player, Renovation, Stations, CareFX } = Comfy;
 
   const TOOLS = [
     { id: 'hand', name: 'Ruka', icon: 'hand', hint: 'Hladkanie zvieratiek a zdvihnutie prázdneho kvetináča.' },
@@ -11,22 +11,18 @@ Comfy.Actions = (() => {
     { id: 'seed', name: 'Semienko', hint: 'Klikni na prázdny kvetináč. Q alebo ďalší klik mení druh.', stock: (s) => s.inventory.seeds[s.seed] || 0 },
   ];
 
-  const ok = (msg) => ({ ok: true, msg });
-  const fail = (msg) => ({ ok: false, msg });
+  const { ok, fail } = Comfy.Result;
 
   // ---------- Zvieratká ----------
   function pet(state, animal) {
-    const p = iso.toScreen(animal.x, animal.y);
-    FX.icon(p.x - 4, p.y - 20, 'heart');
-    Sound.play('pet');
+    Animals.pet(animal);
+    CareFX.show(animal, 'love');
     return ok();
   }
 
   function waterAnimal(state, animal) {
     Animals.giveWater(animal);
-    const p = iso.toScreen(animal.x, animal.y);
-    FX.burst(p.x, p.y - 6, '#7fc8f8', 8);
-    Sound.play('water');
+    CareFX.show(animal, 'thirst');
     return ok();
   }
 
@@ -34,9 +30,7 @@ Comfy.Actions = (() => {
     if (!state.inventory.food) return fail('Nemáš krmivo – kúp ho v obchode (notebook na stole).');
     state.inventory.food -= 1;
     Animals.feed(animal);
-    const p = iso.toScreen(animal.x, animal.y);
-    FX.icon(p.x - 4, p.y - 20, 'heart');
-    Sound.play('munch');
+    CareFX.show(animal, 'hunger');
     return ok();
   }
 
@@ -44,7 +38,7 @@ Comfy.Actions = (() => {
 
   function onAnimal(state, tool, { animal }) {
     const action = ANIMAL_TOOLS[tool];
-    return action ? action(state, animal) : fail('Zvieratku daj krmivo (4) alebo vodu (2).');
+    return action ? action(state, animal) : fail('Zvieratko pohlaď rukou (1), daj mu krmivo (4) alebo vodu (2).');
   }
 
   // ---------- Kvetináče ----------
@@ -89,8 +83,8 @@ Comfy.Actions = (() => {
   const POT_TOOLS = { hand: handOnPot, water: waterPot, fertilizer: fertilizePot, seed: seedPot };
 
   function harvestPot(state, pot) {
-    const type = Garden.harvest(state, pot);
-    return ok(`Predané: ${type.name} za ${type.sell} mincí`);
+    const { type, price } = Garden.harvest(state, pot);
+    return ok(`Predané: ${type.name} za ${price} mincí`);
   }
 
   // Dozretý kvet sa zbiera hocijakým nástrojom – netreba prepínať na ruku.
@@ -117,11 +111,15 @@ Comfy.Actions = (() => {
   }
 
   function onFurniture(state, tool, { furniture }) {
-    if (furniture.action === 'shop') return { ok: true, open: 'shop' };
-    return ok(`${furniture.name} – ${furniture.hint}.`);
+    if (furniture.action) return { ok: true, open: furniture.action };
+    const { name, hint } = Renovation.labelOf(state, furniture);
+    return ok(`${name} – ${hint}.`);
   }
 
-  const TARGETS = { animal: onAnimal, pot: onPot, floor: onFloor, furniture: onFurniture };
+  // Kŕmidlo sa dopĺňa hocijakým nástrojom – krmivo sa vezme z batôžka.
+  const onStation = (state, tool, { station }) => Stations.refill(state, station);
+
+  const TARGETS = { animal: onAnimal, pot: onPot, floor: onFloor, furniture: onFurniture, station: onStation };
 
   function apply(state, tool, target) {
     return TARGETS[target.kind](state, tool, target);

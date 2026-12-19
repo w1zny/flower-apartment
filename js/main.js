@@ -1,6 +1,6 @@
 // Spúšťač hry: herná slučka a prepojenie vstupu, logiky, vykresľovania a UI.
 (() => {
-  const { config, sprites, State, Save, Render, HUD, ShopView, Input, Player, Plants, Animals, FX, Garden, Actions, Picking, Room, Sound } = Comfy;
+  const { config, sprites, State, Save, Render, HUD, ShopView, ClosetView, Wardrobe, Input, Player, Plants, Animals, FX, Garden, Actions, Picking, Room, Sound } = Comfy;
   const canvas = document.getElementById('game');
   const AUTOSAVE_SECONDS = 5;
   const HUD_REFRESH_SECONDS = 0.15;
@@ -13,7 +13,7 @@
   let hudTimer = 0;
   let focus = null;
 
-  const isBlocked = () => ShopView.isOpen() || HUD.isIntroOpen();
+  const isBlocked = () => ShopView.isOpen() || ClosetView.isOpen() || HUD.isIntroOpen();
 
   // ---------- Akcie hráčky ----------
   function performAction(target) {
@@ -25,11 +25,19 @@
     const c = Picking.targetCenter(target);
     Player.face(player, c.x - player.x, c.y - player.y);
     const result = Actions.apply(state, state.tool, target);
-    if (result.open === 'shop') ShopView.open();
+    if (result.open) OPEN[result.open]();
     if (result.msg) HUD.toast(result.msg);
     if (!result.ok) Sound.play('nope');
     HUD.refresh(state, target);
   }
+
+  function openCloset() {
+    if (Wardrobe.hasCloset(state)) return ClosetView.open();
+    HUD.toast('Najprv si v obchode kúp skriňu.');
+    ShopView.open('clothes');
+  }
+
+  const OPEN = { shop: () => ShopView.open(), closet: openCloset };
 
   function goAndAct(target) {
     const player = state.player;
@@ -114,7 +122,7 @@
     tool: (index) => selectTool(Actions.TOOLS[index]?.id),
     cycleSeed,
     shop: () => ShopView.open(),
-    escape: () => { ShopView.close(); HUD.hideIntro(); },
+    escape: () => { ShopView.close(); ClosetView.close(); HUD.hideIntro(); },
     hover: (point) => { hover = point; if (point) pointerMode = true; },
     tap: (point) => {
       if (isBlocked()) return;
@@ -126,7 +134,8 @@
   };
 
   const hudHandlers = {
-    openShop: () => ShopView.open(),
+    openShop: (tab) => ShopView.open(tab),
+    openCloset,
     selectTool,
     introDone: () => { state.settings.introSeen = true; },
     toggleSound: () => {
@@ -160,7 +169,8 @@
     Sound.setMuted(state.settings.muted);
     Render.init(canvas);
     HUD.init(hudHandlers);
-    ShopView.init(() => state, () => HUD.refresh(state));
+    ShopView.init(() => state, { changed: () => HUD.refresh(state), toast: HUD.toast });
+    ClosetView.init(() => state, () => HUD.refresh(state));
     Input.init(canvas, inputHandlers);
     Save.watchHot(() => state);
     fitCanvas();

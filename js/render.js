@@ -1,24 +1,27 @@
 // Vykreslenie snímky: pozadie, kurzor, objekty zoradené podľa hĺbky, bublinky a efekty.
 Comfy.Render = (() => {
-  const { Plants, Animals, Player, FX, Art, iso, pixel, sprites } = Comfy;
+  const { Plants, Animals, Player, Room, FX, RoomArt, FurnitureArt, StationArt, Renovation, Stations, Avatar, iso, pixel, sprites } = Comfy;
   const P = iso.toScreen;
   let g = null;
   let background = null;
-  let backgroundHour = -1;
   let furniture = [];
+  let artKey = '';
   let time = 0;
 
   function init(canvas) {
     g = canvas.getContext('2d');
     g.imageSmoothingEnabled = false;
-    furniture = Comfy.config.furniture.map((f) => ({ f, canvas: Art.buildFurniture(f) }));
   }
 
-  function refreshBackground() {
+  // Statická grafika sa prekreslí iba po oprave alebo keď sa zmení hodina (obloha v okne).
+  function refreshArt(state) {
     const hour = new Date().getHours();
-    if (hour === backgroundHour) return;
-    background = Art.buildBackground(hour);
-    backgroundHour = hour;
+    const key = `${hour}|${Renovation.key(state)}|${state.furniture.join(',')}`;
+    if (key === artKey) return;
+    const isRepaired = (id) => Renovation.isDone(state, id);
+    background = RoomArt.build(hour, isRepaired);
+    furniture = Room.furnishings(state).map((f) => ({ f, canvas: FurnitureArt.build(f, Renovation.isFixed(state, f)) }));
+    artKey = key;
   }
 
   // ---------- Hĺbka: kto je vpredu ----------
@@ -65,26 +68,32 @@ Comfy.Render = (() => {
     drawSprite(img, p.x, p.y, lift);
   }
 
-  function drawPlayer(player) {
+  function drawPlayer(player, look) {
     const p = P(player.x, player.y);
-    const frames = Player.facesBack(player) ? sprites.player.back : sprites.player.front;
+    const { front, back } = Avatar.frames(look);
+    const frames = Player.facesBack(player) ? back : front;
     const step = player.moving ? Math.floor(player.walkT * 8) % 2 : 0;
     shadow(player.x, player.y, 0.25);
     drawSprite(frames[step], p.x, p.y, step);
   }
 
+  function stationFill(state, station) {
+    return Stations.needsFood(station) ? Stations.stock(state, station) / station.capacity : 1;
+  }
+
   function drawables(state) {
     return [
+      ...Stations.placed(state).map((s) => ({ x0: s.x + 0.1, x1: s.x + 0.9, y0: s.y + 0.1, y1: s.y + 0.9, draw: () => StationArt.draw(g, s, stationFill(state, s), time) })),
       ...furniture.map(({ f, canvas }) => ({ x0: f.x, x1: f.x + f.w, y0: f.y, y1: f.y + f.d, draw: () => g.drawImage(canvas, 0, 0) })),
       ...state.pots.map((pot) => ({ x0: pot.x + 0.1, x1: pot.x + 0.9, y0: pot.y + 0.1, y1: pot.y + 0.9, draw: () => drawPot(pot) })),
       ...state.animals.map((a) => ({ ...around(a.x, a.y, 0.25), draw: () => drawAnimal(a) })),
-      { ...around(state.player.x, state.player.y, 0.25), draw: () => drawPlayer(state.player) },
+      { ...around(state.player.x, state.player.y, 0.25), draw: () => drawPlayer(state.player, state.look) },
     ];
   }
 
   // ---------- Bublinky s potrebami ----------
   const POT_ICONS = { ready: 'sparkle', water: 'drop', fertilize: 'bag' };
-  const ANIMAL_ICONS = { thirst: 'drop', hunger: 'food' };
+  const ANIMAL_ICONS = { thirst: 'drop', hunger: 'food', love: 'heart' };
 
   function drawBubble(cx, bottom, icon) {
     const bob = Math.round(Math.sin(time * 4));
@@ -105,6 +114,12 @@ Comfy.Render = (() => {
     const { left, top } = potTop(pot);
     const plantHeight = sprites.plants[pot.plant.type][Plants.stage(pot.plant)].height;
     drawBubble(left + 7, top + 1 - plantHeight, POT_ICONS[need]);
+  }
+
+  function drawStationNeed(state, station) {
+    if (!Stations.isEmpty(state, station)) return;
+    const p = P(station.x + 0.5, station.y + 0.5, station.h);
+    drawBubble(p.x, p.y - 2, 'food');
   }
 
   function drawAnimalNeed(a) {
@@ -135,12 +150,13 @@ Comfy.Render = (() => {
 
   function frame(state, focus, dt) {
     time += dt;
-    refreshBackground();
+    refreshArt(state);
     g.drawImage(background, 0, 0);
     if (focus) drawCursor(focus.rect);
     drawables(state).sort(compareDepth).forEach((item) => item.draw());
     state.pots.forEach(drawPotNeed);
     state.animals.forEach(drawAnimalNeed);
+    Stations.placed(state).forEach((s) => drawStationNeed(state, s));
     drawFX();
   }
 

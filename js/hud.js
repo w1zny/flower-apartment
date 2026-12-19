@@ -1,6 +1,6 @@
 // HTML rozhranie okolo hry: mince, nástroje, info o cieli, hlášky a úvodné okno.
 Comfy.HUD = (() => {
-  const { Actions, Plants, Animals, sprites } = Comfy;
+  const { Actions, Plants, Animals, Renovation, Stations, sprites } = Comfy;
   const $ = (id) => document.getElementById(id);
   const cache = {};
   let toastTimer = null;
@@ -15,7 +15,8 @@ Comfy.HUD = (() => {
 
   function init(h) {
     $('coin-icon').src = sprites.url(sprites.icons.coin);
-    $('shop-btn').addEventListener('click', h.openShop);
+    $('shop-btn').addEventListener('click', () => h.openShop('seeds'));
+    $('wardrobe-btn').addEventListener('click', h.openCloset);
     $('help-btn').addEventListener('click', showIntro);
     $('sound-btn').addEventListener('click', h.toggleSound);
     $('intro-start').addEventListener('click', () => { hideIntro(); h.introDone(); });
@@ -41,10 +42,12 @@ Comfy.HUD = (() => {
   const meter = (label, value, color) =>
     `<div class="meter"><span>${label}</span><b><i style="width:${Math.round(value)}%;background:${color}"></i></b></div>`;
 
-  function describePlant(pot) {
+  function describePlant(state, pot) {
     const plant = pot.plant;
     const type = Plants.byId(plant.type);
-    if (Plants.isReady(plant)) return { title: `${type.name} – dozretá!`, text: `Klikni na ňu hocijakým nástrojom a predáš ju za ${type.sell} mincí.` };
+    if (Plants.isReady(plant)) {
+      return { title: `${type.name} – dozretá!`, text: `Klikni na ňu hocijakým nástrojom a predáš ju za ${Renovation.sellPrice(state, type)} mincí.` };
+    }
     const status = plant.water <= 0 ? 'Je smädná, nerastie!' : plant.nutrients <= 0 ? 'Bez hnojiva rastie pomaly.' : 'Darí sa jej.';
     return {
       title: `${type.name} · ${Math.floor(plant.progress * 100)} %`,
@@ -53,19 +56,41 @@ Comfy.HUD = (() => {
     };
   }
 
+  const NEED_NAMES = { hunger: 'jedlo', thirst: 'vodu', love: 'pohladkanie' };
+
+  function listNeeds(ids) {
+    const names = ids.map((id) => NEED_NAMES[id]);
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} a ${names.at(-1)}` : names[0];
+  }
+
   function describeAnimal(a) {
     const type = Animals.byId(a.type);
-    const status = Animals.isHappy(a) ? type.help : 'Je hladné alebo smädné – teraz nepomáha.';
-    return { title: type.name, text: status, meters: meter('Jedlo', a.hunger, '#f2a65a') + meter('Voda', a.thirst, '#5ab4f0') };
+    const status = Animals.isHappy(a) ? type.help : `Potrebuje ${listNeeds(Animals.unmet(a))} – teraz nepomáha.`;
+    const meters = meter('Jedlo', a.hunger, '#f2a65a') + meter('Voda', a.thirst, '#5ab4f0') + meter('Láska', a.love, '#ff8fab');
+    return { title: type.name, text: status, meters };
+  }
+
+  function describeFurniture(state, furniture) {
+    const { name, hint } = Renovation.labelOf(state, furniture);
+    const repairTip = Renovation.isFixed(state, furniture) ? '' : ' Opraviť sa dá v obchode → Opravy.';
+    return { title: name, text: `${hint}.${repairTip}` };
+  }
+
+  function describeStation(state, station) {
+    if (!Stations.needsFood(station)) return { title: station.name, text: station.desc };
+    const food = Stations.stock(state, station);
+    const text = food ? 'Klikni naň a doplníš krmivo z batôžka.' : 'Je prázdne! Klikni naň a doplň krmivo.';
+    return { title: `${station.name} · ${food}/${station.capacity}`, text, meters: meter('Krmivo', (food / station.capacity) * 100, '#f2a65a') };
   }
 
   function describe(state, target) {
     const tool = Actions.TOOLS.find((t) => t.id === state.tool);
     if (!target || target.kind === 'floor') return { title: `Nástroj: ${tool.id === 'seed' ? Plants.byId(state.seed).name : tool.name}`, text: tool.hint };
     if (target.kind === 'animal') return describeAnimal(target.animal);
-    if (target.kind === 'furniture') return { title: target.furniture.name, text: `${target.furniture.hint}.` };
+    if (target.kind === 'furniture') return describeFurniture(state, target.furniture);
+    if (target.kind === 'station') return describeStation(state, target.station);
     if (!target.pot.plant) return { title: 'Prázdny kvetináč', text: 'Vyber Semienko (6) a zasaď niečo pekné.' };
-    return describePlant(target.pot);
+    return describePlant(state, target.pot);
   }
 
   function refresh(state, target) {

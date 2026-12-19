@@ -2,31 +2,6 @@
 Comfy.sprites = (() => {
   const { compile, flip } = Comfy.pixel;
 
-  // ---------- Postavička ----------
-  const PLAYER_PALETTE = {
-    h: '#7a4330', H: '#a0603f', s: '#ffd9b8', S: '#f0b894', e: '#3b2630', b: '#ff9aa8', m: '#d96a7a',
-    t: '#ff8fab', T: '#e86f90', p: '#6a7bd0', P: '#4f5fae', o: '#4a3030',
-  };
-  const HEAD_FRONT = [
-    '....hhhh....', '...hHHhhh...', '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhsssssshh.',
-    '.hssessessh.', '.hsbssssbsh.', '..hssmmssh..', '....SssS....',
-  ];
-  const HEAD_BACK = [
-    '....hhhh....', '...hHHhhh...', '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhhHhhhhhh.',
-    '.hhhhhhhHhh.', '.hhhhhhhhhh.', '..hhhhhhhh..', '....SSSS....',
-  ];
-  const BODY_FRONT = ['..tttttttt..', '.ttTttttTtt.', '.stTttttTts.', '.s.tttttt.s.'];
-  const BODY_BACK = ['..tttttttt..', '.tttttttttt.', '.sttTttTtts.', '.s.tttttt.s.'];
-  const LEGS = [
-    ['...pppppp...', '...pPppPp...', '...pp..pp...', '...oo..oo...'],
-    ['...pppppp...', '...pPppPp...', '..pp....pp..', '..oo....oo..'],
-  ];
-
-  function buildPlayer() {
-    const frames = (head, body) => LEGS.map((legs) => compile([...head, ...body, ...legs], PLAYER_PALETTE));
-    return { front: frames(HEAD_FRONT, BODY_FRONT), back: frames(HEAD_BACK, BODY_BACK) };
-  }
-
   // ---------- Kvetináč a rastlinky ----------
   const POT = [
     '..llllllllll..', '.rddddddddddr.', '.rrddddddddrr.', '..rlrrrrrrRr..',
@@ -94,6 +69,8 @@ Comfy.sprites = (() => {
     hand: { rows: ['..s.s...', '..s.s.s.', 's.sssss.', 'sssssss.', '.ssssSs.', '.sssSs..', '..SSS...'], palette: { s: '#ffd9b8', S: '#e0a47c' } },
     can: { rows: ['..CC....', '.C..C...', '..cccc.c', '.Ccccccc', '.Cccccc.', '.Cccccc.', '..CCCC..'], palette: { c: '#7fb8e6', C: '#4f86b8' } },
     pot: { rows: ['........', 'llllllll', '.rddddr.', '.rlrrRr.', '.rlrrRr.', '..rrRr..', '..RRRR..'], palette: POT_PALETTE },
+    hammer: { rows: ['.GGGG...', 'GgggGG..', '.GG.k...', '....kk..', '.....kk.', '......kk', '.......k'], palette: { g: '#c9d6de', G: '#7f8f99', k: '#a26c48' } },
+    shirt: { rows: ['.tt..tt.', 'tttTTttt', 'tttttttt', '.tTttTt.', '.tttttt.', '.tttttt.', '.TTTTTT.'], palette: { t: '#ff8fab', T: '#e86f90' } },
     sparkle: { rows: ['...y...', '...y...', '..yWy..', 'yyWWWyy', '..yWy..', '...y...', '...y...'], palette: { y: '#ffd23f', W: '#fffbe0' } },
   };
   const PACKET = ['.PPPPPP.', '.pppppp.', '.ppFFpp.', '.pFCCFp.', '.ppFFpp.', '.ppgppp.', '.pppppp.', '.PPPPPP.'];
@@ -103,7 +80,6 @@ Comfy.sprites = (() => {
 
   function build() {
     const cfg = Comfy.config;
-    built.player = buildPlayer();
     built.pot = compile(POT, POT_PALETTE);
     built.plants = Object.fromEntries(cfg.plants.map((t) => [t.id, buildPlantStages(t)]));
     built.packets = Object.fromEntries(cfg.plants.map((t) => [

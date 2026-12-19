@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kvetinkový byt</title>
-<meta name="claude:search" content="Útulná izometrická pixelová hra o starostlivosti o rastlinky a zvieratká v malom byte. Postavička chodí po byte, ukladá kvetináče, sadí, polieva a hnojí kvety, predáva ich a kupuje drahšie semienka a zvieratká, ktoré pomáhajú s pestovaním. Teplé pastelové farby, drevená podlaha a okno so záclonami. Cozy farming a virtual pet hra.">
+<meta name="claude:search" content="Útulná izometrická pixelová hra o starostlivosti o rastlinky a zvieratká v malom schátranom byte. Postavička chodí po byte, ukladá kvetináče, sadí, polieva a hnojí kvety, predáva ich, kupuje drahšie semienka, zvieratká a oblečenie a postupne opravuje steny, podlahu, posteľ a nábytok. Teplé pastelové farby, drevená podlaha a okno so záclonami. Cozy farming a virtual pet hra.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -21,6 +21,7 @@
   <div class="hud corner-tr">
     <div class="coins" aria-label="Mince"><img id="coin-icon" alt=""><span id="coins">0</span></div>
     <button id="shop-btn" class="primary">Obchod</button>
+    <button id="wardrobe-btn">Šatník</button>
     <button id="sound-btn">Zvuk: zap</button>
     <button id="help-btn" aria-label="Pomoc a nastavenia">?</button>
   </div>
@@ -42,18 +43,29 @@
   </div>
 </div>
 
+<div id="closet" class="modal" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="closet-title">
+    <div class="card-head">
+      <h2 id="closet-title">Skriňa</h2>
+      <button id="closet-close" aria-label="Zavrieť skriňu">Zavrieť</button>
+    </div>
+    <div id="closet-body"></div>
+  </div>
+</div>
+
 <div id="intro" class="modal" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="intro-title">
     <h2 id="intro-title">Vitaj doma</h2>
-    <p>Tvoj malý byt čaká na kvetinky. Pestuj ich, predávaj a za mince si kupuj krajšie semienka, ďalšie kvetináče a zvieratká, ktoré ti s pestovaním pomôžu.</p>
+    <p>Práve si sa nasťahovala do malého, trochu schátraného bytu. Pestuj kvetinky, predávaj ich a za mince si kupuj krajšie semienka, zvieratká, nové oblečenie a postupne opravuj celý byt.</p>
     <ul>
       <li><b>Klikni</b> na kvetináč, zvieratko alebo podlahu – postavička tam dôjde a použije vybraný nástroj.</li>
       <li>Alebo chodí <b>WASD / šípky</b> a nástroj použiješ <b>E / medzerníkom</b>.</li>
       <li>Nástroje prepínaš <b>1–6</b>, druh semienka mení <b>Q</b>.</li>
       <li>Rastlinky potrebujú <b>vodu</b>, s <b>hnojivom</b> rastú rýchlejšie.</li>
       <li>Dozretý kvet predáš kliknutím s <b>hocijakým nástrojom</b>.</li>
-      <li>Zvieratká potrebujú <b>krmivo a vodu</b> – inak nepomáhajú.</li>
-      <li>Obchod je na <b>notebooku</b> na stole (alebo tlačidlo hore).</li>
+      <li>Zvieratká potrebujú <b>krmivo, vodu a lásku</b> (pohlaď ich rukou) – inak nepomáhajú. Každého druhu ich môžeš mať aj viac. Automatické <b>kŕmidlo</b> (treba dopĺňať) a <b>napájadlo</b> kúpiš v obchode.</li>
+      <li>Obchod je na <b>notebooku</b> (alebo tlačidlo hore). V záložke <b>Opravy</b> skrášliš byt – každá oprava zvýši cenu kvetov.</li>
+      <li>Kúp si <b>skriňu</b> (obchod → Oblečenie). Potom v nej meníš účes, oblečenie a farby a v obchode kupuješ nové kúsky.</li>
     </ul>
     <p class="small">Hra sa ukladá sama v tomto prehliadači.</p>
     <div class="intro-actions">
@@ -66,12 +78,20 @@
 <script src="js/config.js"></script>
 <script src="js/pixel.js"></script>
 <script src="js/sprites.js"></script>
+<script src="js/avatar.js"></script>
 <script src="js/iso.js"></script>
 <script src="js/room.js"></script>
 <script src="js/plants.js"></script>
 <script src="js/animals.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/care-fx.js"></script>
+<script src="js/result.js"></script>
+<script src="js/wallet.js"></script>
+<script src="js/renovation.js"></script>
+<script src="js/furnishing.js"></script>
+<script src="js/wardrobe.js"></script>
+<script src="js/stations.js"></script>
 <script src="js/garden.js"></script>
 <script src="js/helpers.js"></script>
 <script src="js/player.js"></script>
@@ -80,10 +100,16 @@
 <script src="js/actions.js"></script>
 <script src="js/picking.js"></script>
 <script src="js/save.js"></script>
-<script src="js/art.js"></script>
+<script src="js/art-kit.js"></script>
+<script src="js/art-room.js"></script>
+<script src="js/art-furniture.js"></script>
+<script src="js/art-stations.js"></script>
 <script src="js/render.js"></script>
 <script src="js/hud.js"></script>
+<script src="js/shop-ui.js"></script>
+<script src="js/wardrobe-view.js"></script>
 <script src="js/shop-view.js"></script>
+<script src="js/closet-view.js"></script>
 <script src="js/input.js"></script>
 <script src="js/main.js"></script>
 </body>

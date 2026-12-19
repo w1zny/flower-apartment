@@ -1,13 +1,14 @@
 // Na čo hráčka ukazuje: myšou/prstom (pixely obrazovky) alebo klávesnicou (smer pohľadu).
 Comfy.Picking = (() => {
-  const { Room, Player, Plants, iso, sprites } = Comfy;
-  const furniture = Comfy.config.furniture;
+  const { Room, Player, Plants, Stations, iso, sprites } = Comfy;
   const BUBBLE_HEIGHT = 14; // bublinka s potrebou nad rastlinkou je tiež klikateľná
 
   function resolveTile(state, x, y) {
     const pot = Room.potAt(state, x, y);
     if (pot) return { kind: 'pot', pot };
-    const f = Room.furnitureAt(x, y);
+    const station = Room.stationAt(state, x, y);
+    if (station) return { kind: 'station', station };
+    const f = Room.furnitureAt(state, x, y);
     if (f) return { kind: 'furniture', furniture: f };
     return Room.inBounds(x, y) ? { kind: 'floor', x, y } : null;
   }
@@ -28,8 +29,8 @@ Comfy.Picking = (() => {
 
   const insideBox = (b, x, y) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1;
 
-  // Obrys izometrického kvádra (šesťuholník) – presný klik na nábytok.
-  function furnitureOutline(f) {
+  // Obrys izometrického kvádra (šesťuholník) – presný klik na nábytok a pomôcky.
+  function boxOutline(f) {
     const { x, y, w, d, h } = f;
     return [iso.toScreen(x, y, h), iso.toScreen(x + w, y, h), iso.toScreen(x + w, y, 0), iso.toScreen(x + w, y + d, 0), iso.toScreen(x, y + d, 0), iso.toScreen(x, y + d, h)];
   }
@@ -56,7 +57,9 @@ Comfy.Picking = (() => {
   function pickAt(state, sx, sy) {
     const entity = pickEntity(state, sx, sy, state.tool !== 'pot');
     if (entity) return entity;
-    const f = furniture.find((item) => insidePolygon(furnitureOutline(item), sx, sy));
+    const station = Stations.placed(state).find((item) => insidePolygon(boxOutline(item), sx, sy));
+    if (station) return { kind: 'station', station };
+    const f = Room.furnishings(state).find((item) => insidePolygon(boxOutline(item), sx, sy));
     if (f) return { kind: 'furniture', furniture: f };
     const g = iso.toGrid(sx, sy);
     return resolveTile(state, Math.floor(g.x), Math.floor(g.y));
@@ -79,6 +82,7 @@ Comfy.Picking = (() => {
       case 'animal': return { x: Math.floor(target.animal.x), y: Math.floor(target.animal.y), w: 1, d: 1 };
       case 'pot': return { x: target.pot.x, y: target.pot.y, w: 1, d: 1 };
       case 'furniture': return target.furniture;
+      case 'station': return target.station;
       default: return { x: target.x, y: target.y, w: 1, d: 1 };
     }
   }

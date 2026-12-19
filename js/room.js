@@ -2,21 +2,29 @@
 Comfy.Room = (() => {
   const { cols, rows } = Comfy.config.room;
   const furniture = Comfy.config.furniture;
+  const stations = Comfy.config.stations;
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
   const inBounds = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows;
   const key = (x, y) => `${x},${y}`;
 
-  function furnitureAt(x, y) {
-    return furniture.find((f) => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.d) || null;
+  // Nábytok, ktorý v byte naozaj stojí (kupovaný až po kúpe).
+  const furnishings = (state) => furniture.filter((f) => !f.price || state.furniture.includes(f.id));
+
+  function furnitureAt(state, x, y) {
+    return furnishings(state).find((f) => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.d) || null;
   }
 
   function potAt(state, x, y) {
     return state.pots.find((p) => p.x === x && p.y === y) || null;
   }
 
+  function stationAt(state, x, y) {
+    return stations.find((s) => state.stations[s.id] && s.x === x && s.y === y) || null;
+  }
+
   function isWalkable(state, x, y) {
-    return inBounds(x, y) && !furnitureAt(x, y) && !potAt(state, x, y);
+    return inBounds(x, y) && !furnitureAt(state, x, y) && !potAt(state, x, y) && !stationAt(state, x, y);
   }
 
   // Chebyshevova vzdialenosť dlaždice od obdĺžnika (0 = vnútri, 1 = hneď vedľa).
@@ -62,6 +70,14 @@ Comfy.Room = (() => {
     return path;
   }
 
+  // Či sa na obdĺžnik dá niečo postaviť: nestojí tam kvetináč, postavička ani zvieratko.
+  function isAreaFree(state, { x, y, w = 1, d = 1 }) {
+    const PLAYER_RADIUS = 0.25; // aj okraj postavičky, inak by zostala zaseknutá
+    const inside = (o, margin = 0) => o.x > x - margin && o.x < x + w + margin && o.y > y - margin && o.y < y + d + margin;
+    const hasPot = state.pots.some((p) => inside({ x: p.x + 0.5, y: p.y + 0.5 }));
+    return !hasPot && !inside(state.player, PLAYER_RADIUS) && !state.animals.some((a) => inside(a));
+  }
+
   function walkableTiles(state) {
     const tiles = [];
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (isWalkable(state, x, y)) tiles.push({ x, y });
@@ -73,5 +89,5 @@ Comfy.Room = (() => {
     return near.length ? near[Math.floor(Math.random() * near.length)] : null;
   }
 
-  return { cols, rows, inBounds, furnitureAt, potAt, isWalkable, distanceToRect, nextTo, exactly, findPath, walkableTiles, randomWalkableNear };
+  return { cols, rows, inBounds, furnishings, furnitureAt, isAreaFree, potAt, stationAt, isWalkable, distanceToRect, nextTo, exactly, findPath, walkableTiles, randomWalkableNear };
 })();

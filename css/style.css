@@ -140,6 +140,33 @@ button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .buy { white-space: nowrap; }
 .owned { color: var(--accent-deep); font-weight: 600; }
 
+.progress { margin: 4px 0 2px; color: var(--muted); }
+
+/* ---------- Šatník ---------- */
+.dressing { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; padding: 6px 0 10px; }
+.portrait {
+  width: 156px; height: 111px; padding: 8px; /* 5× náhľad 28×19 + okraj */
+  image-rendering: pixelated; object-fit: contain;
+  background: var(--panel-2); border-radius: 8px;
+}
+.closet { padding: 10px 0; border-top: 2px dashed var(--line); }
+.closet h3 { margin: 0 0 8px; font-size: 20px; }
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.item {
+  display: grid; justify-items: center; gap: 2px;
+  min-height: 0; padding: 6px 4px 8px; background: var(--panel-2);
+  font-size: 14px; line-height: 1.15;
+}
+.item > img { width: 36px; height: 57px; image-rendering: pixelated; }
+.item small { font-size: 12px; color: var(--muted); }
+.item.on { background: var(--panel); outline: 3px solid var(--accent); outline-offset: -3px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.swatch {
+  width: 32px; min-height: 32px; height: 32px; padding: 0;
+  background: var(--c); border: 2px solid rgba(59, 38, 48, .25);
+}
+.swatch.on { outline: 3px solid var(--ink); outline-offset: 1px; }
+
 /* Na úzkej obrazovke je voľné miesto nad a pod izbou: lišty idú tam. */
 @media (max-width: 760px) {
   .corner-tl { top: 10px; left: 10px; }
@@ -148,10 +175,11 @@ button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
   .corner-br { left: 10px; right: 10px; bottom: 10px; justify-content: center; }
   .slot { width: 54px; height: 60px; }
   .slot .name { display: none; }
-  #toast { top: 112px; }
+  #toast { top: 150px; }
   .row { grid-template-columns: 40px minmax(0, 1fr); }
   .row > img, .lock { width: 40px; height: 40px; }
   .acts { grid-column: 1 / -1; justify-content: flex-start; }
+  .dressing { grid-template-columns: 1fr; justify-items: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

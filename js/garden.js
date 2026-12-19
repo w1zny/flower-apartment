@@ -1,6 +1,6 @@
 // Služba záhradky: spoločné akcie nad kvetináčmi pre hráčku aj zvieratká (+ spätná väzba).
 Comfy.Garden = (() => {
-  const { Plants, Animals, FX, Sound, iso } = Comfy;
+  const { Plants, Animals, Renovation, FX, Sound, iso } = Comfy;
 
   const potScreen = (pot) => iso.toScreen(pot.x + 0.5, pot.y + 0.5);
 
@@ -27,14 +27,15 @@ Comfy.Garden = (() => {
 
   function harvest(state, pot) {
     const type = Plants.byId(pot.plant.type);
-    state.coins += type.sell;
+    const price = Renovation.sellPrice(state, type);
+    state.coins += price;
     state.harvested[type.id] = (state.harvested[type.id] || 0) + 1;
     pot.plant = null;
     const p = potScreen(pot);
-    FX.text(p.x, p.y - 24, `+${type.sell}`);
+    FX.text(p.x, p.y - 24, `+${price}`);
     FX.burst(p.x, p.y - 14, type.colors.petal, 12);
     Sound.play('coin');
-    return type;
+    return { type, price };
   }
 
   function placePot(state, x, y) {

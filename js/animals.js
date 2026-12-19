@@ -9,19 +9,23 @@ Comfy.Animals = (() => {
   const tileOf = (a) => ({ x: Math.floor(a.x), y: Math.floor(a.y) });
 
   function create(typeId, tile) {
-    return { type: typeId, x: tile.x + 0.5, y: tile.y + 0.5, hunger: 100, thirst: 100, path: [], task: null, timer: 1, held: 0, facing: 1, moving: false };
+    return { type: typeId, x: tile.x + 0.5, y: tile.y + 0.5, hunger: 100, thirst: 100, love: 100, path: [], task: null, timer: 1, held: 0, facing: 1, moving: false };
   }
 
-  const isHappy = (a) => a.hunger > 0 && a.thirst > 0;
+  // Potreby v poradí dôležitosti; každá klesá vlastnou rýchlosťou.
+  const NEEDS = [
+    { id: 'thirst', decay: balance.thirstDecay },
+    { id: 'hunger', decay: balance.hungerDecay },
+    { id: 'love', decay: balance.loveDecay },
+  ];
 
-  function need(a) {
-    if (a.thirst < balance.needThreshold) return 'thirst';
-    if (a.hunger < balance.needThreshold) return 'hunger';
-    return null;
-  }
+  const unmet = (a) => NEEDS.filter((n) => a[n.id] <= 0).map((n) => n.id);
+  const isHappy = (a) => unmet(a).length === 0;
+  const need = (a) => NEEDS.find((n) => a[n.id] < balance.needThreshold)?.id || null;
 
   const feed = (a) => { a.hunger = 100; };
   const giveWater = (a) => { a.thirst = 100; };
+  const pet = (a) => { a.love = 100; };
 
   // Zastaví zvieratko, kým k nemu príde postavička.
   function hold(a, seconds) {
@@ -31,13 +35,12 @@ Comfy.Animals = (() => {
   }
 
   function update(a, dt, state) {
-    a.hunger = Math.max(0, a.hunger - balance.hungerDecay * dt);
-    a.thirst = Math.max(0, a.thirst - balance.thirstDecay * dt);
+    NEEDS.forEach((n) => { a[n.id] = Math.max(0, a[n.id] - n.decay * dt); });
     a.moving = false;
     if (a.held > 0) { a.held -= dt; return; }
     if (a.path.length) { followPath(a, dt); return; }
     if (a.task) {
-      Comfy.Helpers.perform(a, a.task, state);
+      (a.task.station ? Comfy.Stations.use : Comfy.Helpers.perform)(a, a.task, state);
       a.task = null;
       a.timer = randomBetween(1, 2);
       return;
@@ -64,7 +67,7 @@ Comfy.Animals = (() => {
   }
 
   function planNext(a, state) {
-    const task = isHappy(a) ? Comfy.Helpers.findTask(a, state) : null;
+    const task = Comfy.Stations.findFor(a, state) || (isHappy(a) ? Comfy.Helpers.findTask(a, state) : null);
     const path = task && Comfy.Room.findPath(state, tileOf(a), Comfy.Room.nextTo({ x: task.x, y: task.y, w: 1, d: 1 }));
     if (path) {
       a.task = task;
@@ -81,5 +84,5 @@ Comfy.Animals = (() => {
     a.timer = randomBetween(2, 5);
   }
 
-  return { types, byId, create, isHappy, need, feed, giveWater, hold, update, tileOf };
+  return { types, byId, create, unmet, isHappy, need, feed, giveWater, pet, hold, update, tileOf };
 })();

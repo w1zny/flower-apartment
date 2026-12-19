@@ -1,17 +1,9 @@
 // Obchod: ceny, odomykanie a nákupy. Vracia výsledok, UI rieši zobrazenie.
 Comfy.Shop = (() => {
-  const { Plants, Animals, Room, Sound } = Comfy;
+  const { Plants, Animals, Room } = Comfy;
+  const { pay } = Comfy.Wallet;
+  const { ok, fail } = Comfy.Result;
   const cfg = Comfy.config;
-
-  const ok = (msg) => ({ ok: true, msg });
-  const fail = (msg) => ({ ok: false, msg });
-
-  function pay(state, price) {
-    if (state.coins < price) return false;
-    state.coins -= price;
-    Sound.play('buy');
-    return true;
-  }
 
   // Ďalší druh sa odomkne, keď predáš aspoň jeden kvet predošlého druhu.
   function isSeedUnlocked(state, typeId) {
@@ -43,17 +35,23 @@ Comfy.Shop = (() => {
     return ok(`Kúpené: ${supply.name} +${supply.amount}`);
   }
 
-  const ownsAnimal = (state, typeId) => state.animals.some((a) => a.type === typeId);
+  const animalCount = (state, typeId) => state.animals.filter((a) => a.type === typeId).length;
+  const isHomeFull = (state) => state.animals.length >= cfg.maxAnimals;
+
+  // Každé ďalšie zvieratko rovnakého druhu je drahšie.
+  function animalPrice(state, typeId) {
+    return Math.round(Animals.byId(typeId).price * (1 + cfg.animalPriceStep * animalCount(state, typeId)));
+  }
 
   function buyAnimal(state, typeId) {
     const type = Animals.byId(typeId);
-    if (ownsAnimal(state, typeId)) return fail(`${type.name} už u teba býva.`);
+    if (isHomeFull(state)) return fail(`Viac ako ${cfg.maxAnimals} zvieratiek sa do bytu nezmestí.`);
     const spot = Room.randomWalkableNear(state, 4, 5, 4);
     if (!spot) return fail('V byte nie je voľné miesto.');
-    if (!pay(state, type.price)) return fail('Na to nemáš dosť mincí.');
+    if (!pay(state, animalPrice(state, typeId))) return fail('Na to nemáš dosť mincí.');
     state.animals.push(Animals.create(typeId, spot));
-    return ok(`${type.name} teraz býva u teba! Nezabudni na krmivo a vodu.`);
+    return ok(`${type.name} teraz býva u teba! Potrebuje krmivo, vodu a veľa hladkania.`);
   }
 
-  return { isSeedUnlocked, buySeeds, potPrice, buyPot, buySupply, ownsAnimal, buyAnimal };
+  return { isSeedUnlocked, buySeeds, potPrice, buyPot, buySupply, animalCount, isHomeFull, animalPrice, buyAnimal };
 })();
