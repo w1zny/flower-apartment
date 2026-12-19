@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kvetinkový byt</title>
+<meta name="claude:search" content="Útulná izometrická pixelová hra o starostlivosti o rastlinky a zvieratká v malom byte. Postavička chodí po byte, ukladá kvetináče, sadí, polieva a hnojí kvety, predáva ich a kupuje drahšie semienka a zvieratká, ktoré pomáhajú s pestovaním. Teplé pastelové farby, drevená podlaha a okno so záclonami. Cozy farming a virtual pet hra.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game" width="304" height="228" aria-label="Izometrický byt s rastlinkami a zvieratkami"></canvas>
+
+  <!-- Ovládanie leží v prázdnych rohoch okolo izometrickej izby. -->
+  <header class="hud corner-tl">
+    <h1>Kvetinkový byt</h1>
+  </header>
+  <div class="hud corner-tr">
+    <div class="coins" aria-label="Mince"><img id="coin-icon" alt=""><span id="coins">0</span></div>
+    <button id="shop-btn" class="primary">Obchod</button>
+    <button id="sound-btn">Zvuk: zap</button>
+    <button id="help-btn" aria-label="Pomoc a nastavenia">?</button>
+  </div>
+  <div id="info" class="hud corner-bl info" aria-live="polite"></div>
+  <div id="hotbar" class="hud corner-br hotbar" aria-label="Nástroje"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<div id="shop" class="modal" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+    <div class="card-head">
+      <h2 id="shop-title">Obchod</h2>
+      <span id="shop-coins" class="coins"></span>
+      <button id="shop-close" aria-label="Zavrieť obchod">Zavrieť</button>
+    </div>
+    <div id="shop-tabs" class="tabs"></div>
+    <p id="shop-msg" class="msg" role="status"></p>
+    <div id="shop-list"></div>
+  </div>
+</div>
+
+<div id="intro" class="modal" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+    <h2 id="intro-title">Vitaj doma</h2>
+    <p>Tvoj malý byt čaká na kvetinky. Pestuj ich, predávaj a za mince si kupuj krajšie semienka, ďalšie kvetináče a zvieratká, ktoré ti s pestovaním pomôžu.</p>
+    <ul>
+      <li><b>Klikni</b> na kvetináč, zvieratko alebo podlahu – postavička tam dôjde a použije vybraný nástroj.</li>
+      <li>Alebo chodí <b>WASD / šípky</b> a nástroj použiješ <b>E / medzerníkom</b>.</li>
+      <li>Nástroje prepínaš <b>1–6</b>, druh semienka mení <b>Q</b>.</li>
+      <li>Rastlinky potrebujú <b>vodu</b>, s <b>hnojivom</b> rastú rýchlejšie.</li>
+      <li>Dozretý kvet predáš kliknutím s <b>hocijakým nástrojom</b>.</li>
+      <li>Zvieratká potrebujú <b>krmivo a vodu</b> – inak nepomáhajú.</li>
+      <li>Obchod je na <b>notebooku</b> na stole (alebo tlačidlo hore).</li>
+    </ul>
+    <p class="small">Hra sa ukladá sama v tomto prehliadači.</p>
+    <div class="intro-actions">
+      <button id="intro-start" class="primary">Poďme na to</button>
+      <button id="reset-btn">Začať odznova</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/pixel.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/iso.js"></script>
+<script src="js/room.js"></script>
+<script src="js/plants.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/garden.js"></script>
+<script src="js/helpers.js"></script>
+<script src="js/player.js"></script>
+<script src="js/state.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/picking.js"></script>
+<script src="js/save.js"></script>
+<script src="js/art.js"></script>
+<script src="js/render.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/shop-view.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
